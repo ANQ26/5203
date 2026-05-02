@@ -1,0 +1,211 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<net version="1.9" junctionCornerDetail="5" limitTurnSpeed="5.50" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/net_file.xsd">
+
+    <location netOffset="0.00,0.00" convBoundary="0.00,0.00,1500.00,1500.00" origBoundary="0.00,0.00,1500.00,1500.00" projParameter="!"/>
+
+    <!-- 3x3网格路网 -->
+    <!-- 路口编号：
+         TL1 (500, 1000)  TL2 (1000, 1000)  TL3 (1500, 1000)
+         TL4 (500, 500)   TL5 (1000, 500)   TL6 (1500, 500)
+         TL7 (500, 0)     TL8 (1000, 0)     TL9 (1500, 0)
+    -->
+
+    <!-- 东西方向道路（水平） -->
+    <!-- 北道 (y=1000) -->
+    <edge id="N1" from="N1_in" to="TL1" priority="-1" type="major_road">
+        <lane id="N1_0" index="0" speed="13.89" length="500.00" shape="0.00,1000.00 500.00,1000.00"/>
+    </edge>
+    <edge id="N2" from="TL1" to="TL2" priority="-1" type="major_road">
+        <lane id="N2_0" index="0" speed="13.89" length="500.00" shape="500.00,1000.00 1000.00,1000.00"/>
+    </edge>
+    <edge id="N3" from="TL2" to="TL3" priority="-1" type="major_road">
+        <lane id="N3_0" index="0" speed="13.89" length="500.00" shape="1000.00,1000.00 1500.00,1000.00"/>
+    </edge>
+    <edge id="N4" from="TL3" to="N1_out" priority="-1" type="major_road">
+        <lane id="N4_0" index="0" speed="13.89" length="500.00" shape="1500.00,1000.00 2000.00,1000.00"/>
+    </edge>
+
+    <!-- 反向北道 -->
+    <edge id="N1_r" from="TL1" to="N1_in" priority="-1" type="major_road">
+        <lane id="N1_r_0" index="0" speed="13.89" length="500.00" shape="500.00,1000.00 0.00,1000.00"/>
+    </edge>
+    <edge id="N2_r" from="TL2" to="TL1" priority="-1" type="major_road">
+        <lane id="N2_r_0" index="0" speed="13.89" length="500.00" shape="1000.00,1000.00 500.00,1000.00"/>
+    </edge>
+    <edge id="N3_r" from="TL3" to="TL2" priority="-1" type="major_road">
+        <lane id="N3_r_0" index="0" speed="13.89" length="500.00" shape="1500.00,1000.00 1000.00,1000.00"/>
+    </edge>
+    <edge id="N4_r" from="N1_out" to="TL3" priority="-1" type="major_road">
+        <lane id="N4_r_0" index="0" speed="13.89" length="500.00" shape="2000.00,1000.00 1500.00,1000.00"/>
+    </edge>
+
+    <!-- 中道 (y=500) -->
+    <edge id="M1" from="M1_in" to="TL4" priority="-1" type="major_road">
+        <lane id="M1_0" index="0" speed="13.89" length="500.00" shape="0.00,500.00 500.00,500.00"/>
+    </edge>
+    <edge id="M2" from="TL4" to="TL5" priority="-1" type="major_road">
+        <lane id="M2_0" index="0" speed="13.89" length="500.00" shape="500.00,500.00 1000.00,500.00"/>
+    </edge>
+    <edge id="M3" from="TL5" to="TL6" priority="-1" type="major_road">
+        <lane id="M3_0" index="0" speed="13.89" length="500.00" shape="1000.00,500.00 1500.00,500.00"/>
+    </edge>
+    <edge id="M4" from="TL6" to="M1_out" priority="-1" type="major_road">
+        <lane id="M4_0" index="0" speed="13.89" length="500.00" shape="1500.00,500.00 2000.00,500.00"/>
+    </edge>
+
+    <!-- 反向中道 -->
+    <edge id="M1_r" from="TL4" to="M1_in" priority="-1" type="major_road">
+        <lane id="M1_r_0" index="0" speed="13.89" length="500.00" shape="500.00,500.00 0.00,500.00"/>
+    </edge>
+    <edge id="M2_r" from="TL5" to="TL4" priority="-1" type="major_road">
+        <lane id="M2_r_0" index="0" speed="13.89" length="500.00" shape="1000.00,500.00 500.00,500.00"/>
+    </edge>
+    <edge id="M3_r" from="TL6" to="TL5" priority="-1" type="major_road">
+        <lane id="M3_r_0" index="0" speed="13.89" length="500.00" shape="1500.00,500.00 1000.00,500.00"/>
+    </edge>
+    <edge id="M4_r" from="M1_out" to="TL6" priority="-1" type="major_road">
+        <lane id="M4_r_0" index="0" speed="13.89" length="500.00" shape="2000.00,500.00 1500.00,500.00"/>
+    </edge>
+
+    <!-- 南道 (y=0) -->
+    <edge id="S1" from="S1_in" to="TL7" priority="-1" type="major_road">
+        <lane id="S1_0" index="0" speed="13.89" length="500.00" shape="0.00,0.00 500.00,0.00"/>
+    </edge>
+    <edge id="S2" from="TL7" to="TL8" priority="-1" type="major_road">
+        <lane id="S2_0" index="0" speed="13.89" length="500.00" shape="500.00,0.00 1000.00,0.00"/>
+    </edge>
+    <edge id="S3" from="TL8" to="TL9" priority="-1" type="major_road">
+        <lane id="S3_0" index="0" speed="13.89" length="500.00" shape="1000.00,0.00 1500.00,0.00"/>
+    </edge>
+    <edge id="S4" from="TL9" to="S1_out" priority="-1" type="major_road">
+        <lane id="S4_0" index="0" speed="13.89" length="500.00" shape="1500.00,0.00 2000.00,0.00"/>
+    </edge>
+
+    <!-- 反向南道 -->
+    <edge id="S1_r" from="TL7" to="S1_in" priority="-1" type="major_road">
+        <lane id="S1_r_0" index="0" speed="13.89" length="500.00" shape="500.00,0.00 0.00,0.00"/>
+    </edge>
+    <edge id="S2_r" from="TL8" to="TL7" priority="-1" type="major_road">
+        <lane id="S2_r_0" index="0" speed="13.89" length="500.00" shape="1000.00,0.00 500.00,0.00"/>
+    </edge>
+    <edge id="S3_r" from="TL9" to="TL8" priority="-1" type="major_road">
+        <lane id="S3_r_0" index="0" speed="13.89" length="500.00" shape="1500.00,0.00 1000.00,0.00"/>
+    </edge>
+    <edge id="S4_r" from="S1_out" to="TL9" priority="-1" type="major_road">
+        <lane id="S4_r_0" index="0" speed="13.89" length="500.00" shape="2000.00,0.00 1500.00,0.00"/>
+    </edge>
+
+    <!-- 南北方向道路（垂直） -->
+    <!-- 西道 (x=500) -->
+    <edge id="W1" from="W1_in" to="TL1" priority="-1" type="major_road">
+        <lane id="W1_0" index="0" speed="13.89" length="500.00" shape="500.00,1500.00 500.00,1000.00"/>
+    </edge>
+    <edge id="W2" from="TL1" to="TL4" priority="-1" type="major_road">
+        <lane id="W2_0" index="0" speed="13.89" length="500.00" shape="500.00,1000.00 500.00,500.00"/>
+    </edge>
+    <edge id="W3" from="TL4" to="TL7" priority="-1" type="major_road">
+        <lane id="W3_0" index="0" speed="13.89" length="500.00" shape="500.00,500.00 500.00,0.00"/>
+    </edge>
+    <edge id="W4" from="TL7" to="W1_out" priority="-1" type="major_road">
+        <lane id="W4_0" index="0" speed="13.89" length="500.00" shape="500.00,0.00 500.00,-500.00"/>
+    </edge>
+
+    <!-- 反向西道 -->
+    <edge id="W1_r" from="TL1" to="W1_in" priority="-1" type="major_road">
+        <lane id="W1_r_0" index="0" speed="13.89" length="500.00" shape="500.00,1000.00 500.00,1500.00"/>
+    </edge>
+    <edge id="W2_r" from="TL4" to="TL1" priority="-1" type="major_road">
+        <lane id="W2_r_0" index="0" speed="13.89" length="500.00" shape="500.00,500.00 500.00,1000.00"/>
+    </edge>
+    <edge id="W3_r" from="TL7" to="TL4" priority="-1" type="major_road">
+        <lane id="W3_r_0" index="0" speed="13.89" length="500.00" shape="500.00,0.00 500.00,500.00"/>
+    </edge>
+    <edge id="W4_r" from="W1_out" to="TL7" priority="-1" type="major_road">
+        <lane id="W4_r_0" index="0" speed="13.89" length="500.00" shape="500.00,-500.00 500.00,0.00"/>
+    </edge>
+
+    <!-- 中道 (x=1000) -->
+    <edge id="C1" from="C1_in" to="TL2" priority="-1" type="major_road">
+        <lane id="C1_0" index="0" speed="13.89" length="500.00" shape="1000.00,1500.00 1000.00,1000.00"/>
+    </edge>
+    <edge id="C2" from="TL2" to="TL5" priority="-1" type="major_road">
+        <lane id="C2_0" index="0" speed="13.89" length="500.00" shape="1000.00,1000.00 1000.00,500.00"/>
+    </edge>
+    <edge id="C3" from="TL5" to="TL8" priority="-1" type="major_road">
+        <lane id="C3_0" index="0" speed="13.89" length="500.00" shape="1000.00,500.00 1000.00,0.00"/>
+    </edge>
+    <edge id="C4" from="TL8" to="C1_out" priority="-1" type="major_road">
+        <lane id="C4_0" index="0" speed="13.89" length="500.00" shape="1000.00,0.00 1000.00,-500.00"/>
+    </edge>
+
+    <!-- 反向中道 -->
+    <edge id="C1_r" from="TL2" to="C1_in" priority="-1" type="major_road">
+        <lane id="C1_r_0" index="0" speed="13.89" length="500.00" shape="1000.00,1000.00 1000.00,1500.00"/>
+    </edge>
+    <edge id="C2_r" from="TL5" to="TL2" priority="-1" type="major_road">
+        <lane id="C2_r_0" index="0" speed="13.89" length="500.00" shape="1000.00,500.00 1000.00,1000.00"/>
+    </edge>
+    <edge id="C3_r" from="TL8" to="TL5" priority="-1" type="major_road">
+        <lane id="C3_r_0" index="0" speed="13.89" length="500.00" shape="1000.00,0.00 1000.00,500.00"/>
+    </edge>
+    <edge id="C4_r" from="C1_out" to="TL8" priority="-1" type="major_road">
+        <lane id="C4_r_0" index="0" speed="13.89" length="500.00" shape="1000.00,-500.00 1000.00,0.00"/>
+    </edge>
+
+    <!-- 东道 (x=1500) -->
+    <edge id="E1" from="E1_in" to="TL3" priority="-1" type="major_road">
+        <lane id="E1_0" index="0" speed="13.89" length="500.00" shape="1500.00,1500.00 1500.00,1000.00"/>
+    </edge>
+    <edge id="E2" from="TL3" to="TL6" priority="-1" type="major_road">
+        <lane id="E2_0" index="0" speed="13.89" length="500.00" shape="1500.00,1000.00 1500.00,500.00"/>
+    </edge>
+    <edge id="E3" from="TL6" to="TL9" priority="-1" type="major_road">
+        <lane id="E3_0" index="0" speed="13.89" length="500.00" shape="1500.00,500.00 1500.00,0.00"/>
+    </edge>
+    <edge id="E4" from="TL9" to="E1_out" priority="-1" type="major_road">
+        <lane id="E4_0" index="0" speed="13.89" length="500.00" shape="1500.00,0.00 1500.00,-500.00"/>
+    </edge>
+
+    <!-- 反向东道 -->
+    <edge id="E1_r" from="TL3" to="E1_in" priority="-1" type="major_road">
+        <lane id="E1_r_0" index="0" speed="13.89" length="500.00" shape="1500.00,1000.00 1500.00,1500.00"/>
+    </edge>
+    <edge id="E2_r" from="TL6" to="TL3" priority="-1" type="major_road">
+        <lane id="E2_r_0" index="0" speed="13.89" length="500.00" shape="1500.00,500.00 1500.00,1000.00"/>
+    </edge>
+    <edge id="E3_r" from="TL9" to="TL6" priority="-1" type="major_road">
+        <lane id="E3_r_0" index="0" speed="13.89" length="500.00" shape="1500.00,0.00 1500.00,500.00"/>
+    </edge>
+    <edge id="E4_r" from="E1_out" to="TL9" priority="-1" type="major_road">
+        <lane id="E4_r_0" index="0" speed="13.89" length="500.00" shape="1500.00,-500.00 1500.00,0.00"/>
+    </edge>
+
+    <!-- 入口/出口路口 -->
+    <junction id="N1_in" type="dead_end" x="0.00" y="1000.00" incLanes="" intLanes="" shape="0.00,1000.00"/>
+    <junction id="N1_out" type="dead_end" x="2000.00" y="1000.00" incLanes="" intLanes="" shape="2000.00,1000.00"/>
+    <junction id="M1_in" type="dead_end" x="0.00" y="500.00" incLanes="" intLanes="" shape="0.00,500.00"/>
+    <junction id="M1_out" type="dead_end" x="2000.00" y="500.00" incLanes="" intLanes="" shape="2000.00,500.00"/>
+    <junction id="S1_in" type="dead_end" x="0.00" y="0.00" incLanes="" intLanes="" shape="0.00,0.00"/>
+    <junction id="S1_out" type="dead_end" x="2000.00" y="0.00" incLanes="" intLanes="" shape="2000.00,0.00"/>
+    <junction id="W1_in" type="dead_end" x="500.00" y="1500.00" incLanes="" intLanes="" shape="500.00,1500.00"/>
+    <junction id="W1_out" type="dead_end" x="500.00" y="-500.00" incLanes="" intLanes="" shape="500.00,-500.00"/>
+    <junction id="C1_in" type="dead_end" x="1000.00" y="1500.00" incLanes="" intLanes="" shape="1000.00,1500.00"/>
+    <junction id="C1_out" type="dead_end" x="1000.00" y="-500.00" incLanes="" intLanes="" shape="1000.00,-500.00"/>
+    <junction id="E1_in" type="dead_end" x="1500.00" y="1500.00" incLanes="" intLanes="" shape="1500.00,1500.00"/>
+    <junction id="E1_out" type="dead_end" x="1500.00" y="-500.00" incLanes="" intLanes="" shape="1500.00,-500.00"/>
+
+    <!-- 交通灯路口 -->
+    <junction id="TL1" type="traffic_light" x="500.00" y="1000.00" incLanes="N1_0 W1_0 N2_r_0 W2_r_0" intLanes="" shape="500.00,1000.00"/>
+    <junction id="TL2" type="traffic_light" x="1000.00" y="1000.00" incLanes="N2_0 C1_0 N3_r_0 C2_r_0" intLanes="" shape="1000.00,1000.00"/>
+    <junction id="TL3" type="traffic_light" x="1500.00" y="1000.00" incLanes="N3_0 E1_0 N4_r_0 E2_r_0" intLanes="" shape="1500.00,1000.00"/>
+    <junction id="TL4" type="traffic_light" x="500.00" y="500.00" incLanes="M1_0 W2_0 M2_r_0 W3_r_0" intLanes="" shape="500.00,500.00"/>
+    <junction id="TL5" type="traffic_light" x="1000.00" y="500.00" incLanes="M2_0 C2_0 M3_r_0 C3_r_0" intLanes="" shape="1000.00,500.00"/>
+    <junction id="TL6" type="traffic_light" x="1500.00" y="500.00" incLanes="M3_0 E2_0 M4_r_0 E3_r_0" intLanes="" shape="1500.00,500.00"/>
+    <junction id="TL7" type="traffic_light" x="500.00" y="0.00" incLanes="S1_0 W3_0 S2_r_0 W4_r_0" intLanes="" shape="500.00,0.00"/>
+    <junction id="TL8" type="traffic_light" x="1000.00" y="0.00" incLanes="S2_0 C3_0 S3_r_0 C4_r_0" intLanes="" shape="1000.00,0.00"/>
+    <junction id="TL9" type="traffic_light" x="1500.00" y="0.00" incLanes="S3_0 E3_0 S4_r_0 E4_r_0" intLanes="" shape="1500.00,0.00"/>
+
+    <!-- 道路类型 -->
+    <type id="major_road" priority="1" numLanes="1" speed="13.89"/>
+
+</net>
