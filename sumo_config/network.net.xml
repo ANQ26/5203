@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<net version="1.9" junctionCornerDetail="5" limitTurnSpeed="5.50" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://sumo.dlr.de/xsd/net_file.xsd">
+
+    <location netOffset="0.00,0.00" convBoundary="0.00,0.00,1000.00,1000.00" origBoundary="0.00,0.00,1000.00,1000.00" projParameter="!"/>
+
+    <edge id="E0" from="J0" to="J1" priority="-1">
+        <lane id="E0_0" index="0" speed="13.89" length="500.00" shape="500.00,1000.00 500.00,500.00"/>
+    </edge>
+    <edge id="E1" from="J1" to="J0" priority="-1">
+        <lane id="E1_0" index="0" speed="13.89" length="500.00" shape="500.00,0.00 500.00,500.00"/>
+    </edge>
+    <edge id="E2" from="J2" to="J3" priority="-1">
+        <lane id="E2_0" index="0" speed="13.89" length="500.00" shape="1000.00,500.00 500.00,500.00"/>
+    </edge>
+    <edge id="E3" from="J3" to="J2" priority="-1">
+        <lane id="E3_0" index="0" speed="13.89" length="500.00" shape="0.00,500.00 500.00,500.00"/>
+    </edge>
+    <edge id="E4" from="J3" to="J4" priority="-1">
+        <lane id="E4_0" index="0" speed="13.89" length="500.00" shape="500.00,1000.00 500.00,500.00"/>
+    </edge>
+    <edge id="E5" from="J4" to="J3" priority="-1">
+        <lane id="E5_0" index="0" speed="13.89" length="500.00" shape="500.00,0.00 500.00,500.00"/>
+    </edge>
+    <edge id="E6" from="J5" to="J6" priority="-1">
+        <lane id="E6_0" index="0" speed="13.89" length="500.00" shape="1000.00,500.00 500.00,500.00"/>
+    </edge>
+    <edge id="E7" from="J6" to="J5" priority="-1">
+        <lane id="E7_0" index="0" speed="13.89" length="500.00" shape="0.00,500.00 500.00,500.00"/>
+    </edge>
+    <edge id="E8" from="J6" to="J7" priority="-1">
+        <lane id="E8_0" index="0" speed="13.89" length="500.00" shape="500.00,1000.00 500.00,500.00"/>
+    </edge>
+    <edge id="E9" from="J7" to="J6" priority="-1">
+        <lane id="E9_0" index="0" speed="13.89" length="500.00" shape="500.00,0.00 500.00,500.00"/>
+    </edge>
+    <edge id="E10" from="J8" to="J9" priority="-1">
+        <lane id="E10_0" index="0" speed="13.89" length="500.00" shape="1000.00,500.00 500.00,500.00"/>
+    </edge>
+    <edge id="E11" from="J9" to="J8" priority="-1">
+        <lane id="E11_0" index="0" speed="13.89" length="500.00" shape="0.00,500.00 500.00,500.00"/>
+    </edge>
+
+    <junction id="J0" type="dead_end" x="500.00" y="1000.00" incLanes="" intLanes="" shape="500.00,1000.00"/>
+    <junction id="J1" type="traffic_light" x="500.00" y="500.00" incLanes="E1_0 E3_0" intLanes=":J1_0_0 :J1_1_0 :J1_2_0 :J1_3_0" shape="500.00,500.00">
+        <request index="0" response="0000" foes="0000" cont="0"/>
+        <request index="1" response="0000" foes="0000" cont="0"/>
+        <request index="2" response="0000" foes="0000" cont="0"/>
+        <request index="3" response="0000" foes="0000" cont="0"/>
+    </junction>
+    <junction id="J2" type="dead_end" x="1000.00" y="500.00" incLanes="" intLanes="" shape="1000.00,500.00"/>
+    <junction id="J3" type="traffic_light" x="500.00" y="500.00" incLanes="E5_0 E7_0" intLanes=":J3_0_0 :J3_1_0 :J3_2_0 :J3_3_0" shape="500.00,500.00">
+        <request index="0" response="0000" foes="0000" cont="0"/>
+        <request index="1" response="0000" foes="0000" cont="0"/>
+        <request index="2" response="0000" foes="0000" cont="0"/>
+        <request index="3" response="0000" foes="0000" cont="0"/>
+    </junction>
+    <junction id="J4" type="dead_end" x="500.00" y="0.00" incLanes="" intLanes="" shape="500.00,0.00"/>
+    <junction id="J5" type="dead_end" x="1000.00" y="500.00" incLanes="" intLanes="" shape="1000.00,500.00"/>
+    <junction id="J6" type="traffic_light" x="500.00" y="500.00" incLanes="E9_0 E11_0" intLanes=":J6_0_0 :J6_1_0 :J6_2_0 :J6_3_0" shape="500.00,500.00">
+        <request index="0" response="0000" foes="0000" cont="0"/>
+        <request index="1" response="0000" foes="0000" cont="0"/>
+        <request index="2" response="0000" foes="0000" cont="0"/>
+        <request index="3" response="0000" foes="0000" cont="0"/>
+    </junction>
+    <junction id="J7" type="dead_end" x="500.00" y="0.00" incLanes="" intLanes="" shape="500.00,0.00"/>
+    <junction id="J8" type="dead_end" x="1000.00" y="500.00" incLanes="" intLanes="" shape="1000.00,500.00"/>
+    <junction id="J9" type="traffic_light" x="500.00" y="500.00" incLanes="" intLanes="" shape="500.00,500.00">
+        <request index="0" response="0000" foes="0000" cont="0"/>
+        <request index="1" response="0000" foes="0000" cont="0"/>
+        <request index="2" response="0000" foes="0000" cont="0"/>
+        <request index="3" response="0000" foes="0000" cont="0"/>
+    </junction>
+
+    <connection from="E1" to="E0" fromLane="0" toLane="0" via=":J1_0_0" dir="t" state="M"/>
+    <connection from="E3" to="E2" fromLane="0" toLane="0" via=":J1_1_0" dir="t" state="M"/>
+    <connection from="E5" to="E4" fromLane="0" toLane="0" via=":J3_0_0" dir="t" state="M"/>
+    <connection from="E7" to="E6" fromLane="0" toLane="0" via=":J3_1_0" dir="t" state="M"/>
+    <connection from="E9" to="E8" fromLane="0" toLane="0" via=":J6_0_0" dir="t" state="M"/>
+    <connection from="E11" to="E10" fromLane="0" toLane="0" via=":J6_1_0" dir="t" state="M"/>
+
+    <internal lane=":J1_0_0" length="5.00" shape="500.00,500.00 500.00,495.00"/>
+    <internal lane=":J1_1_0" length="5.00" shape="500.00,500.00 495.00,500.00"/>
+    <internal lane=":J1_2_0" length="5.00" shape="500.00,500.00 505.00,500.00"/>
+    <internal lane=":J1_3_0" length="5.00" shape="500.00,500.00 500.00,505.00"/>
+    <internal lane=":J3_0_0" length="5.00" shape="500.00,500.00 500.00,495.00"/>
+    <internal lane=":J3_1_0" length="5.00" shape="500.00,500.00 495.00,500.00"/>
+    <internal lane=":J3_2_0" length="5.00" shape="500.00,500.00 505.00,500.00"/>
+    <internal lane=":J3_3_0" length="5.00" shape="500.00,500.00 500.00,505.00"/>
+    <internal lane=":J6_0_0" length="5.00" shape="500.00,500.00 500.00,495.00"/>
+    <internal lane=":J6_1_0" length="5.00" shape="500.00,500.00 495.00,500.00"/>
+    <internal lane=":J6_2_0" length="5.00" shape="500.00,500.00 505.00,500.00"/>
+    <internal lane=":J6_3_0" length="5.00" shape="500.00,500.00 500.00,505.00"/>
+
+</net>
