@@ -3,15 +3,20 @@
 整合所有组件，实现完整的训练和评估流程
 """
 
+import sys
+import os
 import numpy as np
 import torch
 import torch.nn as nn
 from typing import Dict, List, Optional, Tuple, Any
 from datetime import datetime
-import os
 import json
 
-from src.config import Config, get_config
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, PROJECT_ROOT)
+
+from config import Config, get_config
 from src.simulation.env_wrapper import SumoEnvWrapper
 from src.gnn.models import TrafficGNN, SpatioTemporalGNN
 from src.gnn.graph_builder import GraphBuilder
