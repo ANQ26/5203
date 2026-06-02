@@ -442,6 +442,175 @@ class TrainingVisualizer:
         plt.close(fig)
         return filepath
     
+    def plot_congestion_change_line(
+        self,
+        queue_lengths: List[List[float]],
+        wait_times: Optional[List[List[float]]] = None,
+        show: bool = False,
+        save_filename: str = 'congestion_change_line.png'
+    ) -> Optional[str]:
+        """
+        绘制路网拥堵变化折线图
+
+        Args:
+            queue_lengths: 每个episode各步的平均排队长度
+            wait_times: 每个episode各步的平均等待时间
+            show: 是否显示
+            save_filename: 保存文件名
+
+        Returns:
+            保存的文件路径
+        """
+        if not MATPLOTLIB_AVAILABLE:
+            logger.warning("matplotlib不可用，无法绘制拥堵变化折线图")
+            return None
+
+        self._ensure_save_dir()
+
+        fig, ax1 = plt.subplots(1, 1, figsize=(12, 6))
+
+        # 计算每个episode的平均排队长度
+        avg_queues_per_episode = []
+        for queues in queue_lengths:
+            if queues:
+                avg_queues_per_episode.append(np.mean(queues))
+
+        episodes = np.arange(1, len(avg_queues_per_episode) + 1)
+
+        ax1.plot(episodes, avg_queues_per_episode, 'r-o', linewidth=2,
+                 markersize=4, label='平均排队长度')
+        ax1.set_xlabel('Episode', fontsize=12)
+        ax1.set_ylabel('平均排队长度 (辆)', fontsize=12, color='r')
+        ax1.tick_params(axis='y', labelcolor='r')
+        ax1.grid(True, alpha=0.3)
+
+        # 如果有等待时间数据，绘制双轴
+        if wait_times:
+            avg_waits_per_episode = []
+            for waits in wait_times:
+                if waits:
+                    avg_waits_per_episode.append(np.mean(waits))
+
+            if avg_waits_per_episode:
+                ax2 = ax1.twinx()
+                ep_waits = np.arange(1, len(avg_waits_per_episode) + 1)
+                ax2.plot(ep_waits, avg_waits_per_episode, 'b-s', linewidth=2,
+                         markersize=4, label='平均延误时间')
+                ax2.set_ylabel('平均延误时间 (秒)', fontsize=12, color='b')
+                ax2.tick_params(axis='y', labelcolor='b')
+                ax2.legend(loc='upper right')
+
+        ax1.legend(loc='upper left')
+        ax1.set_title('路网拥堵变化趋势', fontsize=14)
+
+        plt.tight_layout()
+
+        filepath = None
+        if self.save_dir:
+            filepath = os.path.join(self.save_dir, save_filename)
+            plt.savefig(filepath, dpi=150, bbox_inches='tight')
+            logger.info(f"路网拥堵变化折线图已保存到: {filepath}")
+
+        if show:
+            plt.show()
+
+        plt.close(fig)
+        return filepath
+
+    def plot_training_metrics_summary(
+        self,
+        episode_rewards: List[float],
+        queue_lengths: List[List[float]],
+        wait_times: Optional[List[List[float]]] = None,
+        show: bool = False,
+        save_filename: str = 'training_metrics_summary.png'
+    ) -> Optional[str]:
+        """
+        训练指标本地绘图保存（综合图）
+
+        Args:
+            episode_rewards: 每episode奖励
+            queue_lengths: 每episode排队长度历史
+            wait_times: 每episode等待时间历史
+            show: 是否显示
+            save_filename: 保存文件名
+
+        Returns:
+            保存的文件路径
+        """
+        if not MATPLOTLIB_AVAILABLE:
+            logger.warning("matplotlib不可用，无法绘制训练指标")
+            return None
+
+        self._ensure_save_dir()
+
+        fig, axes = plt.subplots(2, 2, figsize=(14, 10))
+        fig.suptitle('训练指标综合报告', fontsize=14, fontweight='bold')
+
+        episodes = np.arange(1, len(episode_rewards) + 1)
+
+        # 左上: 奖励曲线
+        ax = axes[0, 0]
+        ax.plot(episodes, episode_rewards, 'b-', alpha=0.4)
+        window = min(10, len(episode_rewards))
+        if window > 1:
+            weights = np.ones(window) / window
+            smoothed = np.convolve(episode_rewards, weights, mode='same')
+            ax.plot(episodes, smoothed, 'b-', linewidth=2, label=f'移动平均(w={window})')
+        ax.set_xlabel('Episode')
+        ax.set_ylabel('奖励')
+        ax.set_title('训练奖励')
+        ax.legend()
+        ax.grid(True, alpha=0.3)
+
+        # 右上: 排队长度变化
+        ax = axes[0, 1]
+        avg_queues = [np.mean(q) for q in queue_lengths if q]
+        if avg_queues:
+            ep_q = np.arange(1, len(avg_queues) + 1)
+            ax.plot(ep_q, avg_queues, 'r-o', markersize=3, linewidth=1.5)
+        ax.set_xlabel('Episode')
+        ax.set_ylabel('平均排队长度')
+        ax.set_title('路网排队变化')
+        ax.grid(True, alpha=0.3)
+
+        # 左下: 等待时间变化
+        ax = axes[1, 0]
+        if wait_times:
+            avg_waits = [np.mean(w) for w in wait_times if w]
+            if avg_waits:
+                ep_w = np.arange(1, len(avg_waits) + 1)
+                ax.plot(ep_w, avg_waits, 'g-^', markersize=3, linewidth=1.5)
+        ax.set_xlabel('Episode')
+        ax.set_ylabel('平均等待时间 (秒)')
+        ax.set_title('车辆延误变化')
+        ax.grid(True, alpha=0.3)
+
+        # 右下: 奖励分布
+        ax = axes[1, 1]
+        ax.hist(episode_rewards, bins=20, color='skyblue', edgecolor='navy', alpha=0.7)
+        ax.axvline(np.mean(episode_rewards), color='r', linestyle='--',
+                   label=f'平均={np.mean(episode_rewards):.1f}')
+        ax.set_xlabel('奖励值')
+        ax.set_ylabel('频数')
+        ax.set_title('奖励分布')
+        ax.legend()
+        ax.grid(True, alpha=0.3)
+
+        plt.tight_layout()
+
+        filepath = None
+        if self.save_dir:
+            filepath = os.path.join(self.save_dir, save_filename)
+            plt.savefig(filepath, dpi=150, bbox_inches='tight')
+            logger.info(f"训练指标综合图已保存到: {filepath}")
+
+        if show:
+            plt.show()
+
+        plt.close(fig)
+        return filepath
+
     def plot_congestion_metrics(
         self,
         queue_lengths: List[List[float]],
@@ -451,7 +620,7 @@ class TrainingVisualizer:
     ) -> Optional[str]:
         """
         绘制拥堵指标
-        
+
         Args:
             queue_lengths: 排队长度列表（每个episode的每步排队长度）
             wait_times: 等待时间列表
@@ -831,3 +1000,28 @@ def create_training_report(
     """便捷函数：创建训练报告"""
     visualizer = TrainingVisualizer(save_dir=save_dir)
     return visualizer.create_training_report(tracker, **kwargs)
+
+
+def plot_congestion_change_line(
+    queue_lengths: List[List[float]],
+    save_dir: str,
+    wait_times: Optional[List[List[float]]] = None,
+    **kwargs
+) -> Optional[str]:
+    """便捷函数：绘制路网拥堵变化折线图"""
+    visualizer = TrainingVisualizer(save_dir=save_dir)
+    return visualizer.plot_congestion_change_line(queue_lengths, wait_times=wait_times, **kwargs)
+
+
+def plot_training_metrics_summary(
+    episode_rewards: List[float],
+    queue_lengths: List[List[float]],
+    save_dir: str,
+    wait_times: Optional[List[List[float]]] = None,
+    **kwargs
+) -> Optional[str]:
+    """便捷函数：绘制训练指标综合图"""
+    visualizer = TrainingVisualizer(save_dir=save_dir)
+    return visualizer.plot_training_metrics_summary(
+        episode_rewards, queue_lengths, wait_times=wait_times, **kwargs
+    )

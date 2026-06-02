@@ -24,6 +24,12 @@ try:
 except ImportError:
     TORCH_AVAILABLE = False
 
+try:
+    import psutil
+    PSUTIL_AVAILABLE = True
+except ImportError:
+    PSUTIL_AVAILABLE = False
+
 
 @dataclass
 class MemorySnapshot:
@@ -142,13 +148,21 @@ class ResourceManager:
         Returns:
             内存快照
         """
-        import psutil
+        cpu_rss = 0
+        cpu_vms = 0
         
-        # 获取进程信息
-        process = psutil.Process(os.getpid())
-        memory_info = process.memory_info()
+        if PSUTIL_AVAILABLE:
+            try:
+                process = psutil.Process(os.getpid())
+                memory_info = process.memory_info()
+                cpu_rss = memory_info.rss
+                cpu_vms = memory_info.vms
+            except Exception as e:
+                logger.debug(f"psutil获取内存信息失败: {e}，使用降级方式")
+                cpu_rss, cpu_vms = self._fallback_memory_info()
+        else:
+            cpu_rss, cpu_vms = self._fallback_memory_info()
         
-        # GPU内存（如果可用）
         gpu_allocated = None
         gpu_reserved = None
         gpu_max_allocated = None
@@ -158,18 +172,16 @@ class ResourceManager:
             gpu_reserved = torch.cuda.memory_reserved()
             gpu_max_allocated = torch.cuda.max_memory_allocated()
             
-            # 更新峰值
             if gpu_allocated > self._peak_gpu_allocated:
                 self._peak_gpu_allocated = gpu_allocated
         
-        # 更新CPU峰值
-        if memory_info.rss > self._peak_cpu_rss:
-            self._peak_cpu_rss = memory_info.rss
+        if cpu_rss > self._peak_cpu_rss:
+            self._peak_cpu_rss = cpu_rss
         
         snapshot = MemorySnapshot(
             timestamp=datetime.now(),
-            cpu_rss=memory_info.rss,
-            cpu_vms=memory_info.vms,
+            cpu_rss=cpu_rss,
+            cpu_vms=cpu_vms,
             gpu_allocated=gpu_allocated,
             gpu_reserved=gpu_reserved,
             gpu_max_allocated=gpu_max_allocated
@@ -177,11 +189,94 @@ class ResourceManager:
         
         self._snapshots.append(snapshot)
         
-        # 限制快照数量
         if len(self._snapshots) > 1000:
             self._snapshots = self._snapshots[-500:]
         
         return snapshot
+    
+    @staticmethod
+    def _fallback_memory_info():
+        """
+        降级方式获取进程内存信息
+        当psutil不可用时使用操作系统基础方法
+
+        Returns:
+            (rss, vms) 字节数
+        """
+        rss = 0
+        vms = 0
+
+        # 方式1: Unix resource模块
+        try:
+            import resource
+            usage = resource.getrusage(resource.RUSAGE_SELF)
+            rss = usage.ru_maxrss * 1024
+            vms = rss
+        except (ImportError, AttributeError):
+            pass
+
+        # 方式2: Linux /proc/self/status
+        if rss == 0:
+            try:
+                with open('/proc/self/status', 'r') as f:
+                    for line in f:
+                        if line.startswith('VmRSS:'):
+                            rss = int(line.split()[1]) * 1024
+                        elif line.startswith('VmSize:'):
+                            vms = int(line.split()[1]) * 1024
+            except (FileNotFoundError, PermissionError, ValueError):
+                pass
+
+        # 方式3: Windows ctypes调用GetProcessMemoryInfo
+        if rss == 0 and sys.platform == 'win32':
+            try:
+                import ctypes
+                from ctypes import wintypes
+
+                class PROCESS_MEMORY_COUNTERS(ctypes.Structure):
+                    _fields_ = [
+                        ("cb", wintypes.DWORD),
+                        ("PageFaultCount", wintypes.DWORD),
+                        ("PeakWorkingSetSize", ctypes.c_size_t),
+                        ("WorkingSetSize", ctypes.c_size_t),
+                        ("QuotaPeakPagedPoolUsage", ctypes.c_size_t),
+                        ("QuotaPagedPoolUsage", ctypes.c_size_t),
+                        ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
+                        ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+                        ("PagefileUsage", ctypes.c_size_t),
+                        ("PeakPagefileUsage", ctypes.c_size_t),
+                    ]
+
+                counters = PROCESS_MEMORY_COUNTERS()
+                counters.cb = ctypes.sizeof(PROCESS_MEMORY_COUNTERS)
+                handle = ctypes.windll.kernel32.GetCurrentProcess()
+                if ctypes.windll.psapi.GetProcessMemoryInfo(
+                    handle, ctypes.byref(counters), counters.cb
+                ):
+                    rss = counters.WorkingSetSize
+                    vms = counters.PagefileUsage
+            except Exception:
+                pass
+
+        # 方式4: Windows wmic (兜底)
+        if rss == 0 and sys.platform == 'win32':
+            try:
+                import subprocess
+                result = subprocess.run(
+                    ['wmic', 'process', 'where', f'ProcessId={os.getpid()}',
+                     'get', 'WorkingSetSize,PageFileUsage', '/format:list'],
+                    capture_output=True, text=True, timeout=5
+                )
+                for line in result.stdout.strip().split('\n'):
+                    line = line.strip()
+                    if line.startswith('WorkingSetSize='):
+                        rss = int(line.split('=')[1])
+                    elif line.startswith('PageFileUsage='):
+                        vms = int(line.split('=')[1]) * 1024
+            except Exception:
+                pass
+
+        return rss, vms
     
     def log_memory_usage(self, label: str = ""):
         """

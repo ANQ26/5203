@@ -35,7 +35,7 @@ class TrafficSignalTrainer:
     交通信号训练器
     整合GNN、MARL、通信模块，实现完整的训练流程
     """
-    
+
     def __init__(
         self,
         config: Optional[Config] = None,
@@ -43,17 +43,39 @@ class TrafficSignalTrainer:
     ):
         """
         初始化训练器
-        
+
         Args:
             config: 配置对象
             device: 计算设备
         """
         self.config = config if config else get_config()
-        self.device = device if device else torch.device(
-            'cuda' if torch.cuda.is_available() and self.config.training.use_gpu else 'cpu'
-        )
-        
+        self.device = device if device else self._resolve_device()
+
         print(f"Using device: {self.device}")
+
+    def _resolve_device(self) -> torch.device:
+        """
+        运行前自动校验GPU可用性，无GPU自动切换CPU运行
+        """
+        if not self.config.training.use_gpu:
+            print("[设备检测] 配置指定使用CPU")
+            return torch.device('cpu')
+
+        if not torch.cuda.is_available():
+            print("[设备检测] CUDA不可用，自动切换到CPU运行")
+            return torch.device('cpu')
+
+        try:
+            test_tensor = torch.zeros(1, device='cuda')
+            del test_tensor
+            torch.cuda.empty_cache()
+            gpu_name = torch.cuda.get_device_name(0)
+            gpu_mem = torch.cuda.get_device_properties(0).total_memory / (1024**3)
+            print(f"[设备检测] GPU可用: {gpu_name} ({gpu_mem:.1f}GB)")
+            return torch.device('cuda')
+        except Exception as e:
+            print(f"[设备检测] GPU验证失败({e})，自动切换到CPU运行")
+            return torch.device('cpu')
         
         # 初始化组件
         self._init_components()
@@ -853,6 +875,38 @@ class TrafficSignalTrainer:
         }
     
     def close(self):
-        """关闭环境"""
+        """关闭环境并释放GNN与通信模块显存资源"""
         if hasattr(self, 'env'):
             self.env.close()
+
+        self._release_gpu_resources()
+
+    def _release_gpu_resources(self):
+        """训练结束自动释放GNN与通信模块显存资源"""
+        import gc
+
+        if hasattr(self, 'gnn'):
+            self.gnn.cpu()
+            del self.gnn
+
+        if hasattr(self, 'communicator'):
+            if hasattr(self.communicator, 'cpu'):
+                self.communicator.cpu()
+            del self.communicator
+
+        if hasattr(self, 'agents'):
+            for agent_id, agent in self.agents.items():
+                if hasattr(agent, 'policy_net'):
+                    agent.policy_net.cpu()
+                if hasattr(agent, 'value_net'):
+                    agent.value_net.cpu()
+                if hasattr(agent, 'target_net'):
+                    agent.target_net.cpu()
+            self.agents.clear()
+
+        gc.collect()
+
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+            torch.cuda.synchronize()
+            print("[资源释放] GNN与通信模块显存已释放")

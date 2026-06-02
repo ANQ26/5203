@@ -703,14 +703,15 @@ def run_demo(args, config, detection_result):
 def run_enhanced_demo(trainer, args, has_model: bool):
     """
     运行增强的演示，包含实时效率指标打印
-    
+    实时打印每个路口排队长度、车辆延误关键指标
+
     Args:
         trainer: 训练器实例
         args: 命令行参数
         has_model: 是否有模型
     """
     import numpy as np
-    
+
     print("\n" + "=" * 70)
     print("交通信号协同优化演示")
     print(f"{'使用训练好的模型' if has_model else '使用随机策略'}")
@@ -720,35 +721,37 @@ def run_enhanced_demo(trainer, args, has_model: bool):
     print("  - 平均排队: 所有路口的平均排队车辆数")
     print("  - 总排队: 所有路口的排队车辆总数")
     print("  - 平均等待: 车辆平均等待时间（秒）")
-    print("  - 吞吐量: 已通过的车辆数")
+    print("  - 最大延误: 单路口最大延误时间（秒）")
     print("  - 通信模式: 中心化/去中心化")
+    print("  - 各路口详情: 每个路口排队长度与延误")
     print("=" * 70 + "\n")
-    
+
     # 重置环境
     observations = trainer.env.reset()
     trainer.reward_function.reset()
     trainer.communicator.reset()
-    
+
     done = False
     step = 0
-    
+
     # 累积统计
     total_vehicles_passed = 0
     episode_start_time = time.time()
-    
+
     # 打印控制
     print_interval = max(1, int(args.max_steps / 30))  # 打印约30次
+    detail_interval = max(1, int(args.max_steps / 10))  # 详细信息打印约10次
     last_print_step = 0
-    
+
     # 历史数据（用于计算吞吐量）
     previous_total_vehicles = 0
-    
+
     while not done and step < args.max_steps:
         try:
             if has_model:
                 # 使用模型
                 gnn_embeddings = trainer._get_gnn_embeddings(observations)
-                
+
                 agent_id_to_idx = {aid: i for i, aid in enumerate(trainer.agent_ids)}
                 idx_embeddings = {
                     agent_id_to_idx[aid]: emb
@@ -760,16 +763,16 @@ def run_enhanced_demo(trainer, args, has_model: bool):
                     for aid, obs in observations.items()
                     if aid in agent_id_to_idx
                 }
-                
+
                 comm_messages_idx = trainer.communicator.communicate_step(
                     agent_embeddings=idx_embeddings,
                     agent_states=idx_observations
                 )
-                
+
                 comm_messages = {}
                 for aid, idx in agent_id_to_idx.items():
                     comm_messages[aid] = comm_messages_idx.get(idx)
-                
+
                 # 选择动作
                 actions, _ = trainer._select_actions(
                     observations=observations,
@@ -782,38 +785,52 @@ def run_enhanced_demo(trainer, args, has_model: bool):
                     aid: trainer.env.action_space.sample()
                     for aid in trainer.agent_ids
                 }
-            
+
             # 执行动作
             next_observations, rewards_env, done, info = trainer.env.step(actions)
-            
+
             # 计算奖励
             rewards, reward_components = trainer._compute_rewards(info)
-            
+
             step += 1
-            
+
             # 收集实时指标
             traffic_light_data = info.get('traffic_light_data', {})
-            
+
             # 计算拥堵指标
             all_queues = []
             all_waits = []
             max_queue = 0
-            
+            max_delay = 0.0
+            per_intersection_stats = {}
+
             for tls_id, data in traffic_light_data.items():
                 queues = list(data.get('queue_lengths', {}).values())
                 waits = list(data.get('wait_times', {}).values())
-                
+
                 all_queues.extend(queues)
                 all_waits.extend(waits)
-                
+
+                tls_queue = sum(queues) if queues else 0
+                tls_delay = max(waits) if waits else 0.0
+
                 if queues:
                     max_queue = max(max_queue, max(queues))
-            
+                if waits:
+                    max_delay = max(max_delay, max(waits))
+
+                per_intersection_stats[tls_id] = {
+                    'queue': tls_queue,
+                    'avg_queue': np.mean(queues) if queues else 0,
+                    'max_delay': tls_delay,
+                    'avg_delay': np.mean(waits) if waits else 0
+                }
+
             # 计算统计
             avg_queue = np.mean(all_queues) if all_queues else 0
             total_queue = sum(all_queues) if all_queues else 0
             avg_wait = np.mean(all_waits) if all_waits else 0
-            
+
             # 计算通信模式
             comm_mode = "混合"
             if hasattr(trainer.communicator, 'communication_mode_history') and trainer.communicator.communication_mode_history:
@@ -822,11 +839,11 @@ def run_enhanced_demo(trainer, args, has_model: bool):
                     comm_mode = "中心化"
                 elif latest_mode == 'decentralized':
                     comm_mode = "去中心化"
-            
+
             # 计算性能指标
             elapsed_time = time.time() - episode_start_time
             steps_per_second = step / elapsed_time if elapsed_time > 0 else 0
-            
+
             # 实时打印
             if step % print_interval == 0:
                 # 计算拥堵等级
@@ -835,63 +852,78 @@ def run_enhanced_demo(trainer, args, has_model: bool):
                     congestion_level = "高"
                 elif avg_queue > 8:
                     congestion_level = "中"
-                
+
                 # 打印表头（周期性）
                 if last_print_step == 0 or step % (print_interval * 5) == 0:
-                    print("\n" + "-" * 85)
-                    print(f"{'Step':<6} {'平均排队':<10} {'总排队':<10} {'平均等待':<10} "
-                          f"{'拥堵等级':<10} {'通信模式':<10} {'性能':<15}")
-                    print("-" * 85)
-                
+                    print("\n" + "-" * 95)
+                    print(f"{'Step':<6} {'平均排队':<10} {'总排队':<10} {'平均延误':<10} "
+                          f"{'最大延误':<10} {'拥堵等级':<10} {'通信模式':<10} {'性能':<15}")
+                    print("-" * 95)
+
                 print(f"{step:<6} {avg_queue:<10.1f} {total_queue:<10.0f} {avg_wait:<10.1f}s "
-                      f"{congestion_level:<10} {comm_mode:<10} {steps_per_second:.1f}步/秒")
-                
+                      f"{max_delay:<10.1f}s {congestion_level:<10} {comm_mode:<10} "
+                      f"{steps_per_second:.1f}步/秒")
+
                 last_print_step = step
-            
+
+            # 详细打印每个路口的排队长度和延误（较低频率）
+            if step % detail_interval == 0 and per_intersection_stats:
+                print(f"\n  {'─'*60}")
+                print(f"  [Step {step}] 各路口实时指标:")
+                print(f"  {'路口ID':<12} {'排队总量':<10} {'平均排队':<10} "
+                      f"{'平均延误':<12} {'最大延误':<10}")
+                print(f"  {'─'*60}")
+                for tls_id, stats in per_intersection_stats.items():
+                    print(f"  {tls_id:<12} {stats['queue']:<10.0f} "
+                          f"{stats['avg_queue']:<10.1f} "
+                          f"{stats['avg_delay']:<12.1f}s "
+                          f"{stats['max_delay']:<10.1f}s")
+                print(f"  {'─'*60}\n")
+
             observations = next_observations
-            
+
         except KeyboardInterrupt:
             print("\n\n用户中断演示...")
             break
-    
+
     # 最终统计
-    print("\n" + "=" * 85)
+    print("\n" + "=" * 95)
     print("演示结束！汇总统计:")
-    print("-" * 85)
+    print("-" * 95)
     print(f"  总仿真步数: {step}")
     print(f"  总仿真时间: {time.time() - episode_start_time:.1f} 秒")
     print(f"  平均性能: {step / max(1, time.time() - episode_start_time):.1f} 步/秒")
-    print(f"  智能体数量: {trainer.num_tsc}")
+    print(f"  智能体数量: {trainer.num_agents}")
     print(f"  算法: {trainer.config.marl.algorithm}")
     print(f"  GNN类型: {'GAT' if trainer.config.gnn.use_gat else 'GCN'}")
     print(f"  通信模式: {trainer.config.communication.mode}")
-    print("=" * 85)
+    print("=" * 95)
 
 
 def generate_visualizations(trainer, args):
     """
-    生成训练可视化
-    
+    生成训练可视化（训练指标本地绘图保存 + 路网拥堵变化折线图）
+
     Args:
         trainer: 训练器实例
         args: 命令行参数
     """
     if args.no_visualization:
         return
-    
+
     _logger.info("\n[可视化]")
     _logger.info("正在生成训练可视化图表...")
-    
+
     try:
         from src.utils.visualization import (
             TrainingVisualizer,
             MetricTracker
         )
-        
+
         # 创建可视化器
         save_dir = trainer.save_dir if hasattr(trainer, 'save_dir') else os.path.join(PROJECT_ROOT, 'plots')
         visualizer = TrainingVisualizer(save_dir=save_dir)
-        
+
         # 1. 训练曲线
         if trainer.episode_rewards:
             _logger.info("  绘制训练曲线...")
@@ -901,21 +933,40 @@ def generate_visualizations(trainer, args):
                 eval_frequency=args.eval_frequency,
                 save_filename='training_curves.png'
             )
-        
-        # 2. 保存指标数据
+
+        # 2. 路网拥堵变化折线图
+        if hasattr(trainer, 'metric_tracker') and trainer.metric_tracker.queue_lengths:
+            _logger.info("  绘制路网拥堵变化折线图...")
+            visualizer.plot_congestion_change_line(
+                queue_lengths=trainer.metric_tracker.queue_lengths,
+                wait_times=trainer.metric_tracker.wait_times,
+                save_filename='congestion_change_line.png'
+            )
+
+        # 3. 训练指标综合图
+        if hasattr(trainer, 'metric_tracker') and trainer.metric_tracker.queue_lengths:
+            _logger.info("  绘制训练指标综合图...")
+            visualizer.plot_training_metrics_summary(
+                episode_rewards=trainer.episode_rewards,
+                queue_lengths=trainer.metric_tracker.queue_lengths,
+                wait_times=trainer.metric_tracker.wait_times,
+                save_filename='training_metrics_summary.png'
+            )
+
+        # 4. 保存指标数据
         if hasattr(trainer, 'metric_tracker'):
             _logger.info("  保存指标数据...")
             trainer.metric_tracker.save_to_file()
-            
+
             # 生成完整报告
             _logger.info("  生成训练报告...")
             visualizer.create_training_report(
                 trainer.metric_tracker,
                 save_filename='training_report.png'
             )
-        
+
         _logger.info("可视化完成！")
-        
+
     except ImportError as e:
         _logger.warning(f"可视化库未安装，跳过可视化: {e}")
     except Exception as e:

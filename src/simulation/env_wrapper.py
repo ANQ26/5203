@@ -8,6 +8,9 @@ from typing import Dict, List, Optional, Tuple, Any
 from dataclasses import dataclass
 import sys
 import os
+import time
+import logging
+import traceback
 
 # 尝试导入SUMO相关库
 try:
@@ -17,6 +20,10 @@ try:
 except ImportError:
     SUMO_AVAILABLE = False
     print("Warning: SUMO/traci not available. Using simplified simulation.")
+
+logger = logging.getLogger(__name__)
+
+SUMO_MAX_RETRIES = 2
 
 
 class ObservationSpace:
@@ -374,18 +381,63 @@ class SumoEnvWrapper:
             self.controllers[tls_id] = controller
     
     def _start_sumo(self):
-        """启动SUMO"""
+        """启动SUMO（自动重试2次，失败后优雅退出并留存报错）"""
         if not self.use_sumo:
             return
-        
+
         sumo_cmd = [
             'sumo-gui' if self.use_gui else 'sumo',
             '-c', self.sumo_cfg,
             '--start',
             '--quit-on-end'
         ]
-        
-        traci.start(sumo_cmd)
+
+        last_error = None
+        last_traceback = ""
+        for attempt in range(1, SUMO_MAX_RETRIES + 2):
+            try:
+                logger.info(f"[SUMO启动] 第 {attempt} 次尝试...")
+                traci.start(sumo_cmd)
+                logger.info("[SUMO启动] 成功")
+                return
+            except Exception as e:
+                last_error = e
+                last_traceback = traceback.format_exc()
+                error_msg = (
+                    f"[SUMO启动] 第 {attempt} 次启动失败: {e}\n"
+                    f"{last_traceback}"
+                )
+                logger.warning(error_msg)
+
+                try:
+                    traci.close()
+                except Exception:
+                    pass
+
+                if attempt <= SUMO_MAX_RETRIES:
+                    wait_time = attempt * 2
+                    logger.info(f"[SUMO启动] 等待 {wait_time} 秒后重试...")
+                    time.sleep(wait_time)
+
+        error_log_path = os.path.join(
+            os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+            'logs', 'errors', f'sumo_crash_{int(time.time())}.log'
+        )
+        os.makedirs(os.path.dirname(error_log_path), exist_ok=True)
+        with open(error_log_path, 'w', encoding='utf-8') as f:
+            f.write(f"SUMO启动失败 (共尝试 {SUMO_MAX_RETRIES + 1} 次)\n")
+            f.write(f"命令: {' '.join(sumo_cmd)}\n")
+            f.write(f"最后一次错误: {last_error}\n\n")
+            f.write(last_traceback)
+
+        logger.error(
+            f"[SUMO启动] 经过 {SUMO_MAX_RETRIES + 1} 次尝试均失败，"
+            f"错误日志已保存到: {error_log_path}"
+        )
+        raise RuntimeError(
+            f"SUMO启动失败(重试{SUMO_MAX_RETRIES}次后)，"
+            f"错误详情见: {error_log_path}"
+        )
     
     def _close_sumo(self):
         """关闭SUMO"""

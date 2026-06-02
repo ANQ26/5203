@@ -85,7 +85,8 @@ class LoggerManager:
     ) -> logging.Logger:
         """
         配置全局日志系统
-        
+        自动创建分级日志目录: logs/training/ 和 logs/errors/
+
         Args:
             log_level: 日志级别
             log_dir: 日志目录
@@ -97,68 +98,97 @@ class LoggerManager:
             max_file_size: 单个日志文件最大大小
             backup_count: 保留的日志文件数
             colored_output: 是否使用彩色输出
-        
+
         Returns:
             根日志器
         """
         self._log_dir = log_dir
-        
+
         # 获取根日志器
         root_logger = logging.getLogger()
         root_logger.setLevel(log_level)
-        
+
         # 清除现有处理器
         root_logger.handlers.clear()
-        
+
         # 创建格式化器
         if colored_output:
             console_formatter = ColoredFormatter(format_string, date_format)
         else:
             console_formatter = logging.Formatter(format_string, date_format)
-        
+
         file_formatter = logging.Formatter(format_string, date_format)
-        
+
         # 添加控制台处理器
         if use_console:
             console_handler = logging.StreamHandler(sys.stdout)
             console_handler.setLevel(log_level)
             console_handler.setFormatter(console_formatter)
             root_logger.addHandler(console_handler)
-        
-        # 添加文件处理器
+
+        # 添加文件处理器（分级存储）
         if use_file and log_dir is not None:
-            # 确保日志目录存在
+            # 自动创建分级日志目录
+            training_log_dir = os.path.join(log_dir, 'training')
+            error_log_dir = os.path.join(log_dir, 'errors')
             os.makedirs(log_dir, exist_ok=True)
-            
+            os.makedirs(training_log_dir, exist_ok=True)
+            os.makedirs(error_log_dir, exist_ok=True)
+
             # 生成日志文件名
+            timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
             if log_file is None:
-                timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
                 log_file = f'traffic_signal_{timestamp}.log'
-            
-            log_path = os.path.join(log_dir, log_file)
-            
-            # 使用轮转文件处理器
-            file_handler = RotatingFileHandler(
-                log_path,
+
+            # 训练日志：记录所有级别
+            training_log_path = os.path.join(training_log_dir, f'train_{timestamp}.log')
+            training_handler = RotatingFileHandler(
+                training_log_path,
                 maxBytes=max_file_size,
                 backupCount=backup_count,
                 encoding='utf-8'
             )
-            file_handler.setLevel(log_level)
-            file_handler.setFormatter(file_formatter)
-            root_logger.addHandler(file_handler)
-            
-            print(f"日志文件将保存到: {log_path}")
-        
+            training_handler.setLevel(log_level)
+            training_handler.setFormatter(file_formatter)
+            root_logger.addHandler(training_handler)
+
+            # 错误日志：仅记录 WARNING 及以上级别
+            error_log_path = os.path.join(error_log_dir, f'error_{timestamp}.log')
+            error_handler = RotatingFileHandler(
+                error_log_path,
+                maxBytes=max_file_size,
+                backupCount=backup_count,
+                encoding='utf-8'
+            )
+            error_handler.setLevel(logging.WARNING)
+            error_handler.setFormatter(file_formatter)
+            root_logger.addHandler(error_handler)
+
+            # 主日志文件（兼容旧逻辑）
+            main_log_path = os.path.join(log_dir, log_file)
+            main_handler = RotatingFileHandler(
+                main_log_path,
+                maxBytes=max_file_size,
+                backupCount=backup_count,
+                encoding='utf-8'
+            )
+            main_handler.setLevel(log_level)
+            main_handler.setFormatter(file_formatter)
+            root_logger.addHandler(main_handler)
+
+            print(f"日志文件将保存到: {main_log_path}")
+            print(f"训练日志目录: {training_log_dir}")
+            print(f"错误日志目录: {error_log_dir}")
+
         self._root_logger = root_logger
-        
+
         # 记录系统信息
         root_logger.info("=" * 60)
         root_logger.info("交通信号协同优化系统 - 日志系统启动")
         root_logger.info(f"时间: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
         root_logger.info(f"日志级别: {logging.getLevelName(log_level)}")
         root_logger.info("=" * 60)
-        
+
         return root_logger
     
     def get_logger(self, name: str) -> logging.Logger:
